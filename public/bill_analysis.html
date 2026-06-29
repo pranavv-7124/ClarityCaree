@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bill Analysis – ClarityCare</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+
+    <style>
+        /* ═══════════════════════════════════════════════════════
+       Bill Analysis — page-specific styles
+       (shared base lives in styles.css)
+    ═══════════════════════════════════════════════════════ */
+
+        /* ── 3-Column Layout ─────────────────────────────────── */
+        .bill-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 340px;
+            gap: 18px;
+            align-items: start;
+            padding: 22px 0 52px;
+        }
+
+        /* ── Upload type tabs ────────────────────────────────── */
+        .upload-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .upload-tab {
+            flex: 1;
+            padding: 7px 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: center;
+            border-radius: var(--r-md);
+            border: 1.5px solid var(--border);
+            color: var(--text-500);
+            background: var(--bg);
+            cursor: pointer;
+            transition: all var(--t);
+        }
+
+        .upload-tab.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .upload-tab:hover:not(.active) {
+            border-color: var(--text-300);
+        }
+
+        /* ── File preview box ────────────────────────────────── */
+        .preview-box {
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            background: var(--bg);
+            min-height: 110px;
+            max-height: 200px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-300);
+            margin-bottom: 10px;
+        }
+
+        .preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            max-height: 200px;
+        }
+
+        .preview-box .prev-icon {
+            font-size: 28px;
+        }
+
+        /* ── OCR monospace area ──────────────────────────────── */
+        .ocr-text-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            padding: 14px 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.85;
+            color: var(--text-700);
+            white-space: pre-wrap;
+            overflow-y: auto;
+            max-height: 320px;
+            min-height: 260px;
+        }
+
+        .ocr-empty {
+            min-height: 260px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--text-300);
+            font-size: 14px;
+        }
+
+        /* ── Processing steps ────────────────────────────────── */
+        .step-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .step-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-300);
+            transition: color var(--t);
+        }
+
+        .step-row.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .step-row.done {
+            color: var(--ok);
+        }
+
+        .step-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--border);
+            color: var(--text-500);
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background var(--t), color var(--t);
+        }
+
+        .step-row.active .step-dot {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .step-row.done .step-dot {
+            background: var(--ok);
+            color: #fff;
+        }
+
+        /* ── Analysis summary stats ──────────────────────────── */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .summary-stat {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            padding: 12px 14px;
+            text-align: center;
+        }
+
+        .summary-stat .s-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-900);
+            line-height: 1;
+        }
+
+        .summary-stat .s-lbl {
+            font-size: 11px;
+            color: var(--text-500);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .summary-stat.s-danger .s-val {
+            color: var(--danger);
+        }
+
+        .summary-stat.s-ok .s-val {
+            color: var(--ok);
+        }
+
+        .summary-stat.s-warn .s-val {
+            color: var(--warn);
+        }
+
+        /* ── Procedure table ─────────────────────────────────── */
+        .proc-table table {
+            font-size: 12.5px;
+        }
+
+        .proc-table thead th {
+            font-size: 10.5px;
+            padding: 8px 10px;
+        }
+
+        .proc-table tbody td {
+            padding: 10px 10px;
+        }
+
+        .proc-name {
+            max-width: 130px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 500;
+            color: var(--text-900);
+        }
+
+        /* ── Bill health bar ─────────────────────────────────── */
+        .bill-health-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            padding: 14px 16px;
+            margin-top: 14px;
+        }
+
+        .health-track {
+            height: 10px;
+            border-radius: 99px;
+            background: var(--border);
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .health-fill {
+            height: 100%;
+            border-radius: 99px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+
+        .health-fill.good {
+            background: linear-gradient(90deg, #10b981, #34d399);
+        }
+
+        .health-fill.medium {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+
+        .health-fill.poor {
+            background: linear-gradient(90deg, #ef4444, #f97316);
+        }
+
+        .health-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .health-verdict {
+            font-weight: 700;
+        }
+
+        .health-verdict.good {
+            color: var(--ok);
+        }
+
+        .health-verdict.medium {
+            color: var(--warn);
+        }
+
+        .health-verdict.poor {
+            color: var(--danger);
+        }
+
+        /* ── Bill metadata card ──────────────────────────────── */
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .meta-field-lbl {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--text-500);
+            margin-bottom: 3px;
+        }
+
+        .meta-field-val {
+            font-weight: 600;
+            color: var(--text-900);
+        }
+
+        .meta-field-val.big {
+            font-size: 17px;
+        }
+
+        /* ── Tips card ───────────────────────────────────────── */
+        .tips-card {
+            background: var(--primary-light);
+            border: 1px solid #bfdbfe;
+            border-radius: var(--r-lg);
+            padding: 16px;
+            margin-top: 14px;
+        }
+
+        .tips-card ul {
+            padding-left: 16px;
+            font-size: 12.5px;
+            color: var(--text-700);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        /* ── Responsive ──────────────────────────────────────── */
+        @media (max-width: 1120px) {
+            .bill-layout {
+                grid-template-columns: 280px 1fr;
+            }
+
+            .analysis-panel {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .bill-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     NAVIGATION — mirrors existing ClarityCare nav style
+═══════════════════════════════════════════════════════════ -->
+    <nav class="navbar">
+        <div class="container navbar-inner">
+            <a href="index.html" class="navbar-brand">
+                <div class="brand-icon">CC</div>
+                <span>ClarityCare</span>
+            </a>
+
+            <ul class="nav-links" id="navLinks">
+                <li><a href="index.html"><span class="nav-icon">🏠</span> Home</a></li>
+                <li><a href="bill-analysis.html" class="active"><span class="nav-icon">🔍</span> Bill Analysis</a></li>
+                <li><a href="insurance.html"><span class="nav-icon">📋</span> Insurance Decoder</a></li>
+                <li><a href="hospital-finder.html"><span class="nav-icon">🏥</span> Hospital Finder</a></li>
+                <li><a href="ai-assistant.html"><span class="nav-icon">🤖</span> AI Assistant</a></li>
+                <li><a href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a></li>
+            </ul>
+
+            <div class="nav-actions">
+                <a href="login.html" class="btn-nav-login" id="navLoginBtn">Login</a>
+                <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     PAGE HEADER
+═══════════════════════════════════════════════════════════ -->
+    <div class="page-header">
+        <div class="container">
+            <h1>🔍 Bill Analysis</h1>
+            <p>Upload your hospital bill — OCR extracts every line item, AI flags overcharges vs CGHS reference rates.
+            </p>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+     MAIN 3-COLUMN LAYOUT
+═══════════════════════════════════════════════════════════ -->
+    <div class="container">
+        <div class="bill-layout">
+
+            <!-- ══════════════════════════════════════════════════════
+         LEFT PANEL — Upload
+    ══════════════════════════════════════════════════════ -->
+            <aside class="upload-panel">
+
+                <!-- Upload card -->
+                <div class="card">
+                    <div class="card-title" style="margin-bottom:14px">📤 Upload Bill</div>
+
+                    <!-- Image / PDF toggle -->
+                    <div class="upload-tabs">
+                        <button class="upload-tab active" onclick="switchType('image', this)">🖼️ Image</button>
+                        <button class="upload-tab" onclick="switchType('pdf', this)">📄 PDF</button>
+                    </div>
+
+                    <!-- Drag & Drop zone -->
+                    <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()"
+                        ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+                        <div class="upload-icon">📁</div>
+                        <p><strong>Click to browse</strong> or drag & drop</p>
+                        <p style="font-size:11.5px;margin-top:3px;color:var(--text-300)" id="acceptHint">JPG, PNG, WebP
+                        </p>
+                    </div>
+
+                    <!-- Hidden input — accept is updated by switchType() -->
+                    <input type="file" id="fileInput" accept="image/*" style="display:none"
+                        onchange="onFileSelected(event)" />
+
+                    <!-- Preview -->
+                    <div class="preview-box" id="previewBox">
+                        <div class="prev-icon">👁️</div>
+                        <span>Preview appears here</span>
+                    </div>
+
+                    <!-- File name label -->
+                    <p id="fileNameLabel"
+                        style="font-size:11.5px;color:var(--text-500);margin-bottom:10px;min-height:16px"></p>
+
+                    <!-- Upload & Analyse button -->
+                    <button class="btn btn-primary btn-full" id="uploadBtn" onclick="startAnalysis()" disabled>
+                        <span id="uploadBtnLabel">📤 Upload &amp; Analyse</span>
+                    </button>
+                </div>
+
+                <!-- Tips -->
+                <div class="tips-card">
+                    <div style="font-size:13px;font-weight:700;color:var(--primary)">💡 Tips for Best Results</div>
+                    <ul>
+                        <li>Ensure the bill is well-lit and in focus</li>
+                        <li>Include <em>all pages</em> of multi-page bills</li>
+                        <li>Keep the hospital name &amp; date visible</li>
+                        <li>PDF uploads give the best OCR accuracy</li>
+                    </ul>
+                </div>
+
+            </aside>
+
+            <!-- ══════════════════════════════════════════════════════
+         CENTER PANEL — OCR Extracted Text + Bill Metadata
+    ══════════════════════════════════════════════════════ -->
+            <div class="ocr-panel">
+
+                <!-- OCR card -->
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-header">
+                        <div class="card-title">📝 Extracted Text (OCR)</div>
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <span class="badge badge-gray" id="ocrBadge">Waiting for upload</span>
+                            <!-- Copy button — hidden until OCR succeeds -->
+                            <button class="btn btn-ghost btn-sm" id="copyBtn" onclick="copyOcr()"
+                                style="display:none">📋 Copy</button>
+                        </div>
+                    </div>
+
+                    <!-- Step progress — shown while processing -->
+                    <div class="step-list" id="stepList" style="display:none">
+                        <div class="step-row" id="s1">
+                            <div class="step-dot">1</div> Uploading file…
+                        </div>
+                        <div class="step-row" id="s2">
+                            <div class="step-dot">2</div> Running OCR extraction…
+                        </div>
+                        <div class="step-row" id="s3">
+                            <div class="step-dot">3</div> Parsing line items…
+                        </div>
+                        <div class="step-row" id="s4">
+                            <div class="step-dot">4</div> Cross-checking CGHS rates…
+                        </div>
+                    </div>
+
+                    <!-- OCR output / empty state -->
+                    <div id="ocrOutput">
+                        <div class="ocr-empty">
+                            <span style="font-size:40px">📄</span>
+                            <span>OCR output will appear here after upload</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bill metadata card — hidden until analysis completes -->
+                <div class="card" id="metaCard" style="display:none">
+                    <div class="card-title" style="margin-bottom:14px">🏥 Bill Details</div>
+                    <div class="meta-grid">
+                        <div>
+                            <div class="meta-field-lbl">Hospital</div>
+                            <div class="meta-field-val" id="mHospital">—</div>
+                        </div>
+                        <div>
+                            <div class="meta-field-lbl">Date</div>
+                            <div class="meta-field-val" id="mDate">—</div>
+                        </div>
+                        <div>
+                            <div class="meta-field-lbl">Patient</div>
+                            <div class="meta-field-val" id="mPatient">—</div>
+                        </div>
+                        <div>
+                            <div class="meta-field-lbl">Total Billed</div>
+                            <div class="meta-field-val big" id="mTotal">—</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ══════════════════════════════════════════════════════
+         RIGHT PANEL — Bill Analysis Card
+    ══════════════════════════════════════════════════════ -->
+            <aside class="analysis-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🧾 Bill Analysis</div>
+                        <!-- Download report — hidden until results load -->
+                        <button class="btn btn-ghost btn-sm" id="downloadBtn" onclick="downloadReport()"
+                            style="display:none">⬇️ Report</button>
+                    </div>
+
+                    <!-- Summary stats (always visible, populated after analysis) -->
+                    <div class="summary-grid">
+                        <div class="summary-stat">
+                            <div class="s-val" id="sTotalItems">—</div>
+                            <div class="s-lbl">Total Items</div>
+                        </div>
+                        <div class="summary-stat s-danger">
+                            <div class="s-val" id="sFlagged">—</div>
+                            <div class="s-lbl">Flagged Items</div>
+                        </div>
+                        <div class="summary-stat s-ok">
+                            <div class="s-val" id="sSavings">—</div>
+                            <div class="s-lbl">Potential Savings</div>
+                        </div>
+                        <div class="summary-stat s-warn">
+                            <div class="s-val" id="sOverPct">—</div>
+                            <div class="s-lbl">Overcharge %</div>
+                        </div>
+                    </div>
+
+                    <!-- Empty placeholder -->
+                    <div class="empty-state" id="analysisEmpty">
+                        <div class="empty-icon">🔍</div>
+                        <p>Upload a bill to see the line-item breakdown and overcharge detection.</p>
+                    </div>
+
+                    <!-- Results — hidden until analysis completes -->
+                    <div id="analysisResults" style="display:none">
+
+                        <!-- Procedure table -->
+                        <div class="proc-table table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Procedure</th>
+                                        <th>Billed (₹)</th>
+                                        <th>Ref. (₹)</th>
+                                        <th>Status</th>
+                                        <th>Overcharged</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="procTbody">
+                                    <!-- Rows injected by renderAnalysis() -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Overall Bill Health indicator -->
+                        <div class="bill-health-card">
+                            <div
+                                style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-500);margin-bottom:10px">
+                                Overall Bill Health
+                            </div>
+                            <div class="health-track">
+                                <div class="health-fill" id="healthFill"></div>
+                            </div>
+                            <div class="health-row">
+                                <span class="health-verdict" id="healthVerdict"></span>
+                                <span style="color:var(--text-500);font-size:12px" id="healthScore"></span>
+                            </div>
+                        </div>
+
+                    </div><!-- /analysisResults -->
+                </div><!-- /card -->
+            </aside>
+
+        </div><!-- /bill-layout -->
+    </div><!-- /container -->
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Existing Firebase config — preserved untouched -->
+    <script src="firebase-config.js"></script>
+
+    <script>
+        /* ================================================================
+           bill-analysis.js — inline script
+           Integrates with FastAPI backend (endpoints marked with TODO).
+      
+           FastAPI endpoints expected:
+             POST /upload   → { ocr_text: string, file_id: string }
+             POST /analyse  → { items[], total_billed, flagged_count,
+                                potential_savings, overcharge_percent,
+                                health_score, hospital_name, bill_date,
+                                patient_name }
+      
+           Replace the two "TODO: real API" blocks below once backend is live.
+        ================================================================ */
+
+        const API_BASE = 'http://localhost:8000'; // ← update when deployed
+
+        /* ── State ─────────────────────────────────────────────── */
+        let selectedFile = null;
+        let uploadType = 'image';
+        let lastAnalysis = null;
+
+        /* ── Nav hamburger ─────────────────────────────────────── */
+        document.getElementById('hamburger').addEventListener('click', () => {
+            document.getElementById('navLinks').classList.toggle('open');
+        });
+
+        /* ── Upload type switch (Image / PDF) ───────────────────── */
+        function switchType(type, btn) {
+            uploadType = type;
+            document.querySelectorAll('.upload-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const input = document.getElementById('fileInput');
+            const hint = document.getElementById('acceptHint');
+            if (type === 'image') {
+                input.accept = 'image/*';
+                hint.textContent = 'JPG, PNG, WebP';
+            } else {
+                input.accept = 'application/pdf';
+                hint.textContent = 'PDF files';
+            }
+            clearFile();
+        }
+
+        /* ── Drag & Drop handlers ───────────────────────────────── */
+        function onDragOver(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.add('drag-over');
+        }
+        function onDragLeave() {
+            document.getElementById('dropZone').classList.remove('drag-over');
+        }
+        function onDrop(e) {
+            e.preventDefault();
+            document.getElementById('dropZone').classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file) attachFile(file);
+        }
+
+        /* ── File input change ──────────────────────────────────── */
+        function onFileSelected(e) {
+            const file = e.target.files[0];
+            if (file) attachFile(file);
+        }
+
+        /* ── Attach a file — update preview & enable button ─────── */
+        function attachFile(file) {
+            selectedFile = file;
+            document.getElementById('fileNameLabel').textContent =
+                `📎 ${file.name}  (${(file.size / 1024).toFixed(1)} KB)`;
+            document.getElementById('uploadBtn').disabled = false;
+
+            const preview = document.getElementById('previewBox');
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = evt => {
+                    preview.innerHTML = `<img src="${evt.target.result}" alt="Bill preview" />`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                preview.innerHTML = `
+        <div class="prev-icon">📄</div>
+        <span style="font-size:12px;color:var(--text-500)">${file.name}</span>`;
+            }
+        }
+
+        function clearFile() {
+            selectedFile = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileNameLabel').textContent = '';
+            document.getElementById('previewBox').innerHTML =
+                `<div class="prev-icon">👁️</div><span>Preview appears here</span>`;
+            document.getElementById('uploadBtn').disabled = true;
+        }
+
+        /* ── Main: Upload → OCR → Analyse ──────────────────────── */
+        async function startAnalysis() {
+            if (!selectedFile) return;
+
+            const btn = document.getElementById('uploadBtn');
+            btn.disabled = true;
+            document.getElementById('uploadBtnLabel').textContent = '⏳ Processing…';
+            showSteps();
+
+            try {
+                /* ── STEP 1 & 2: Upload file, get OCR text ─────────────
+                   TODO: real API — uncomment when FastAPI backend is live:
+          
+                   const formData = new FormData();
+                   formData.append('file', selectedFile);
+                   const uploadRes  = await fetch(`${API_BASE}/upload`, {
+                     method: 'POST', body: formData
+                   });
+                   if (!uploadRes.ok) throw new Error('Upload failed');
+                   const { ocr_text, file_id } = await uploadRes.json();
+                ── end TODO ─────────────────────────────────────────── */
+                setStep('s1', 'active');
+                await delay(800);
+                setStep('s1', 'done'); setStep('s2', 'active');
+                await delay(900);
+                setStep('s2', 'done');
+
+                const ocr_text = DEMO_OCR_TEXT;   // ← replace with uploadRes.ocr_text
+                const file_id = 'demo-001';      // ← replace with uploadRes.file_id
+
+                renderOcr(ocr_text);
+
+                /* ── STEP 3 & 4: Analyse bill items ───────────────────
+                   TODO: real API — uncomment when FastAPI backend is live:
+          
+                   setStep('s3', 'active');
+                   const analyseRes = await fetch(`${API_BASE}/analyse`, {
+                     method: 'POST',
+                     headers: { 'Content-Type': 'application/json' },
+                     body: JSON.stringify({ file_id, ocr_text })
+                   });
+                   if (!analyseRes.ok) throw new Error('Analysis failed');
+                   const analysisData = await analyseRes.json();
+                   // Shape: { items[], total_billed, flagged_count,
+                   //          potential_savings, overcharge_percent,
+                   //          health_score, hospital_name, bill_date, patient_name }
+                ── end TODO ─────────────────────────────────────────── */
+                setStep('s3', 'active');
+                await delay(900);
+                setStep('s3', 'done'); setStep('s4', 'active');
+                await delay(700);
+                setStep('s4', 'done');
+
+                const analysisData = DEMO_ANALYSIS; // ← replace with analyseRes.json()
+
+                renderMeta(analysisData);
+                renderAnalysis(analysisData);
+
+                hideSteps();
+                toast('✅ Bill analysed successfully!', 'success');
+
+            } catch (err) {
+                console.error('[ClarityCare] Analysis error:', err);
+                hideSteps();
+                toast('❌ Analysis failed — ' + err.message, 'error');
+            }
+
+            btn.disabled = false;
+            document.getElementById('uploadBtnLabel').textContent = '📤 Upload & Analyse';
+        }
+
+        /* ── Render OCR text ────────────────────────────────────── */
+        function renderOcr(text) {
+            document.getElementById('ocrOutput').innerHTML =
+                `<div class="ocr-text-box">${escHtml(text)}</div>`;
+            document.getElementById('ocrBadge').textContent = 'Extracted';
+            document.getElementById('ocrBadge').className = 'badge badge-ok';
+            document.getElementById('copyBtn').style.display = 'inline-flex';
+        }
+
+        function copyOcr() {
+            const el = document.querySelector('.ocr-text-box');
+            if (el) { navigator.clipboard.writeText(el.textContent); toast('Copied to clipboard'); }
+        }
+
+        /* ── Render bill metadata ───────────────────────────────── */
+        function renderMeta(d) {
+            document.getElementById('mHospital').textContent = d.hospital_name || '—';
+            document.getElementById('mDate').textContent = d.bill_date || '—';
+            document.getElementById('mPatient').textContent = d.patient_name || '—';
+            document.getElementById('mTotal').textContent =
+                d.total_billed ? '₹' + d.total_billed.toLocaleString('en-IN') : '—';
+            document.getElementById('metaCard').style.display = 'block';
+        }
+
+        /* ── Render analysis results ────────────────────────────── */
+        function renderAnalysis(d) {
+            lastAnalysis = d;
+
+            /* Summary stats */
+            document.getElementById('sTotalItems').textContent = d.items.length;
+            document.getElementById('sFlagged').textContent = d.flagged_count;
+            document.getElementById('sSavings').textContent =
+                '₹' + d.potential_savings.toLocaleString('en-IN');
+            document.getElementById('sOverPct').textContent = d.overcharge_percent + '%';
+
+            /* Procedure table rows */
+            const STATUS_BADGE = {
+                ok: '<span class="badge badge-ok">✅ Fair</span>',
+                warn: '<span class="badge badge-warn">⚠️ High</span>',
+                flagged: '<span class="badge badge-danger">🚩 Flagged</span>',
+                na: '<span class="badge badge-gray">—</span>'
+            };
+
+            document.getElementById('procTbody').innerHTML = d.items.map(item => {
+                const badge = STATUS_BADGE[item.status] || STATUS_BADGE.na;
+                const ref = item.reference_price != null
+                    ? item.reference_price.toLocaleString('en-IN')
+                    : '<span class="text-muted">—</span>';
+                const over = (item.status === 'ok' || item.status === 'na')
+                    ? '<span class="text-muted">—</span>'
+                    : `<span style="color:var(--danger);font-weight:700">+₹${item.overcharge.toLocaleString('en-IN')}</span>`;
+
+                return `<tr>
+        <td><div class="proc-name" title="${item.procedure}">${item.procedure}</div></td>
+        <td>₹${item.billed_price.toLocaleString('en-IN')}</td>
+        <td>${ref}</td>
+        <td>${badge}</td>
+        <td>${over}</td>
+      </tr>`;
+            }).join('');
+
+            /* Health bar */
+            const score = d.health_score; // 0–100, higher = healthier bill
+            const fill = document.getElementById('healthFill');
+            const v = document.getElementById('healthVerdict');
+            const s = document.getElementById('healthScore');
+
+            setTimeout(() => { fill.style.width = score + '%'; }, 80);
+
+            if (score >= 70) {
+                fill.className = 'health-fill good';
+                v.textContent = '🟢 Good — Minor issues only';
+                v.className = 'health-verdict good';
+            } else if (score >= 40) {
+                fill.className = 'health-fill medium';
+                v.textContent = '🟡 Review Recommended';
+                v.className = 'health-verdict medium';
+            } else {
+                fill.className = 'health-fill poor';
+                v.textContent = '🔴 Significant Overcharges Found';
+                v.className = 'health-verdict poor';
+            }
+            s.textContent = `Score: ${score}/100`;
+
+            /* Show results, hide empty state */
+            document.getElementById('analysisEmpty').style.display = 'none';
+            document.getElementById('analysisResults').style.display = 'block';
+            document.getElementById('downloadBtn').style.display = 'inline-flex';
+        }
+
+        /* ── Download report ────────────────────────────────────── */
+        function downloadReport() {
+            if (!lastAnalysis) return;
+            // TODO: POST ${API_BASE}/report with lastAnalysis data → PDF blob
+            toast('📥 Report download — connect /report endpoint on backend');
+        }
+
+        /* ── Step indicator helpers ─────────────────────────────── */
+        function showSteps() {
+            ['s1', 's2', 's3', 's4'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'step-row';
+                el.querySelector('.step-dot').textContent = el.id[1]; // reset to number
+            });
+            document.getElementById('stepList').style.display = 'flex';
+        }
+        function hideSteps() {
+            document.getElementById('stepList').style.display = 'none';
+        }
+        function setStep(id, state) {
+            const el = document.getElementById(id);
+            const dot = el.querySelector('.step-dot');
+            el.className = 'step-row ' + state;
+            if (state === 'done') dot.textContent = '✓';
+            if (state === 'active') dot.textContent = el.id[1];
+        }
+
+        /* ── Toast notifications ────────────────────────────────── */
+        function toast(msg, type = '') {
+            const c = document.getElementById('toastContainer');
+            const t = document.createElement('div');
+            t.className = 'toast ' + type;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 3500);
+        }
+
+        /* ── Utilities ──────────────────────────────────────────── */
+        const delay = ms => new Promise(r => setTimeout(r, ms));
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        /* ================================================================
+           DEMO DATA
+           Replace these with the actual API response shapes once the
+           FastAPI backend endpoints /upload and /analyse are live.
+        ================================================================ */
+
+        const DEMO_OCR_TEXT = `CITY HOSPITAL & RESEARCH CENTRE
+Multi-Speciality | NAAC Accredited
+123, MG Road, Pune – 411001
+GSTIN: 27AABCC1234F1ZX
+
+IN-PATIENT BILL
+──────────────────────────────────────────
+Patient   : Ramesh Kumar        IP No : 2024-7821
+Age / Sex : 45 Y / M            Ward  : General Medicine
+Admission : 12-Nov-2024         Discharge : 16-Nov-2024
+Diagnosis : Dengue Fever        Consultant: Dr. S. Mehta
+──────────────────────────────────────────
+CHARGES BREAKDOWN
+──────────────────────────────────────────
+Room (General Ward × 4 days)           6,000
+Nursing Charges                         3,200
+Doctor Visit (× 4)                      4,800
+IV Fluids & Consumables                 2,400
+CBC (Complete Blood Count × 3)          1,800
+Dengue NS1 Antigen Test                 1,200
+Dengue IgM & IgG Antibody Test          1,500
+Platelet Transfusion (2 units)         24,000
+Echocardiography                        3,500
+Chest X-Ray PA View                       900
+ECG                                       500
+Medicines (itemised on attachment)     12,400
+Physiotherapy (× 2 sessions)            2,000
+Registration & Misc. Fees               1,000
+──────────────────────────────────────────
+Sub-total                              65,200
+GST @ 5%                                3,260
+──────────────────────────────────────────
+TOTAL PAYABLE                          68,460
+──────────────────────────────────────────
+Payment : Cashless – Star Health
+Auth Code : SH-2024-78231`;
+
+        const DEMO_ANALYSIS = {
+            hospital_name: 'City Hospital & Research Centre',
+            bill_date: '16-Nov-2024',
+            patient_name: 'Ramesh Kumar',
+            total_billed: 68460,
+            flagged_count: 5,
+            potential_savings: 18400,
+            overcharge_percent: 28,
+            health_score: 42,
+            items: [
+                { procedure: 'Room – General Ward × 4', billed_price: 6000, reference_price: 4000, status: 'warn', overcharge: 2000 },
+                { procedure: 'Nursing Charges', billed_price: 3200, reference_price: 2400, status: 'warn', overcharge: 800 },
+                { procedure: 'Doctor Visit × 4', billed_price: 4800, reference_price: 4800, status: 'ok', overcharge: 0 },
+                { procedure: 'IV Fluids & Consumables', billed_price: 2400, reference_price: 1800, status: 'warn', overcharge: 600 },
+                { procedure: 'CBC × 3', billed_price: 1800, reference_price: 900, status: 'flagged', overcharge: 900 },
+                { procedure: 'Dengue NS1 Antigen Test', billed_price: 1200, reference_price: 700, status: 'flagged', overcharge: 500 },
+                { procedure: 'Dengue IgM & IgG Test', billed_price: 1500, reference_price: 900, status: 'flagged', overcharge: 600 },
+                { procedure: 'Platelet Transfusion × 2', billed_price: 24000, reference_price: 12000, status: 'flagged', overcharge: 12000 },
+                { procedure: 'Echocardiography', billed_price: 3500, reference_price: 3000, status: 'warn', overcharge: 500 },
+                { procedure: 'Chest X-Ray PA', billed_price: 900, reference_price: 300, status: 'flagged', overcharge: 600 },
+                { procedure: 'ECG', billed_price: 500, reference_price: 200, status: 'warn', overcharge: 300 },
+                { procedure: 'Medicines (itemised)', billed_price: 12400, reference_price: null, status: 'na', overcharge: 0 },
+                { procedure: 'Physiotherapy × 2', billed_price: 2000, reference_price: 1200, status: 'warn', overcharge: 800 },
+                { procedure: 'Misc. & Registration', billed_price: 1000, reference_price: 500, status: 'warn', overcharge: 500 },
+            ]
+        };
+    </script>
+</body>
+
+</html>
